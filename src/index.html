@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';">
+  <title>SentinelPro - Penetration Testing Platform</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ================== LOGIN SCREEN (shown when unauthenticated) ================== -->
+  <div id="auth-gate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <form id="login-form" class="auth-card" autocomplete="on" novalidate>
+      <div class="auth-logo" aria-hidden="true"></div>
+      <h1 id="auth-title">SentinelPro</h1>
+      <p class="auth-sub">Accesso riservato ai membri del team</p>
+      <label for="login-email">Email</label>
+      <input id="login-email" name="email" type="email" required autocomplete="username" aria-required="true" />
+      <label for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" required autocomplete="current-password" aria-required="true" />
+      <div class="auth-error" id="login-error" role="alert" aria-live="polite"></div>
+      <button type="submit" class="btn btn-primary auth-submit">Accedi</button>
+      <p class="auth-legal">L'accesso alla piattaforma e\u0300 tracciato e registrato (GDPR art. 32). La password e\u0300 conservata con hashing scrypt (RFC 7914).</p>
+    </form>
+  </div>
+
+  <!-- Skip-to-content link for keyboard / screen-reader users -->
+  <a href="#main-content" class="skip-link">Salta al contenuto principale</a>
+
+  <!-- App Shell -->
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-mark"></div>
+        <div class="logo-text">
+          <div class="logo-title">SentinelPro</div>
+          <div class="logo-sub">v1.0</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#" class="nav-item active" data-view="dashboard">Dashboard</a>
+        <a href="#" class="nav-item" data-view="newscan">Nuova Scansione</a>
+        <a href="#" class="nav-item" data-view="history">Cronologia</a>
+        <a href="#" class="nav-item" data-view="reports">Report</a>
+        <a href="#" class="nav-item" data-view="knowledge">Knowledge Base</a>
+        <a href="#" class="nav-item admin-only hidden" data-view="team">Team & Permessi</a>
+        <a href="#" class="nav-item admin-only hidden" data-view="gdpr">GDPR</a>
+        <a href="#" class="nav-item" data-view="settings">Impostazioni</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-indicator"><span class="dot green"></span> Offline Mode</div>
+        <div class="user-chip" id="user-chip" aria-live="polite"></div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main" id="main-content" tabindex="-1">
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="breadcrumb" id="breadcrumb">Dashboard</div>
+        <div class="topbar-actions">
+          <input type="search" class="search" placeholder="Cerca findings, target, CVE..." aria-label="Cerca findings, target, CVE">
+          <button class="btn btn-primary" id="btn-quickscan">Quick Scan</button>
+          <button class="btn" id="btn-logout" aria-label="Disconnetti">Esci</button>
+        </div>
+      </header>
+
+      <!-- Views -->
+      <section class="view" id="view-dashboard">
+        <!-- KPI cards: Target attivi, Scan completate, Findings totali, Critical findings -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Scansioni Totali</div>
+            <div class="kpi-value" id="kpi-scans">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Target Monitorati</div>
+            <div class="kpi-value" id="kpi-targets">0</div>
+          </div>
+          <div class="kpi-card critical">
+            <div class="kpi-label">Finding Critici</div>
+            <div class="kpi-value" id="kpi-critical">0</div>
+          </div>
+          <div class="kpi-card high">
+            <div class="kpi-label">Finding Alti</div>
+            <div class="kpi-value" id="kpi-high">0</div>
+          </div>
+        </div>
+        <!-- Recent scans table + Severity chart (SVG inline bar chart) -->
+        <div class="dashboard-grid">
+          <div class="panel">
+            <div class="panel-header">Scansioni Recenti</div>
+            <table class="table" id="recent-scans"><thead><tr><th>Target</th><th>Data</th><th>Findings</th><th>Rischio</th><th></th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="panel">
+            <div class="panel-header">Distribuzione Severity</div>
+            <div id="severity-chart" class="chart-area"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-newscan">
+        <div class="wizard">
+          <!-- Step 1: Target -->
+          <div class="wizard-step active" data-step="1">
+            <h2>Step 1 &mdash; Definisci il Target</h2>
+            <label for="target-input">Dominio o URL</label>
+            <input type="text" id="target-input" placeholder="example.com" class="input-lg" required aria-required="true">
+            <p class="hint">Inserisci solo domini per cui hai autorizzazione esplicita.</p>
+          </div>
+          <!-- Step 2: Consent -->
+          <div class="wizard-step hidden" data-step="2">
+            <h2>Step 2 &mdash; Dichiarazione di Autorizzazione</h2>
+            <div class="consent-box">
+              <p>Dichiaro di avere autorizzazione scritta del proprietario del dominio target per effettuare questa valutazione di sicurezza non-distruttiva.</p>
+              <p>Dichiaro che le attività svolte tramite SentinelPro rispettano le leggi vigenti (GDPR, Codice Penale art. 615-ter e seguenti, NIS2).</p>
+              <label><input type="checkbox" id="consent-authorization"> Ho l'autorizzazione scritta del cliente</label>
+              <label><input type="checkbox" id="consent-legal"> Accetto la responsabilità legale delle attività</label>
+              <label><input type="checkbox" id="consent-nondestructive"> Comprendo che SentinelPro usa solo tecniche passive</label>
+            </div>
+          </div>
+          <!-- Step 3: Module selection -->
+          <div class="wizard-step hidden" data-step="3">
+            <h2>Step 3 &mdash; Moduli di Scansione</h2>
+            <div class="module-grid" id="module-grid">
+              <!-- populated by renderer.js -->
+            </div>
+          </div>
+          <!-- Step 4: Options -->
+          <div class="wizard-step hidden" data-step="4">
+            <h2>Step 4 &mdash; Configurazione</h2>
+            <label for="opt-ratelimit">Rate limit (richieste/sec)</label>
+            <input type="number" id="opt-ratelimit" value="10" min="1" max="50">
+            <label for="opt-timeout">Timeout per richiesta (ms)</label>
+            <input type="number" id="opt-timeout" value="8000" min="1000" max="30000">
+            <label for="opt-subdepth">Profondità subdomain enumeration</label>
+            <select id="opt-subdepth"><option>Rapida</option><option selected>Standard</option><option>Esaustiva</option></select>
+          </div>
+          <!-- Step 5: Review & start -->
+          <div class="wizard-step hidden" data-step="5">
+            <h2>Step 5 &mdash; Revisione</h2>
+            <div id="scan-summary"></div>
+          </div>
+
+          <div class="wizard-nav">
+            <button class="btn" id="wizard-prev">Indietro</button>
+            <button class="btn btn-primary" id="wizard-next">Avanti</button>
+            <button class="btn btn-success hidden" id="wizard-start">Avvia Scansione</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-scan-live">
+        <div class="scan-live">
+          <div class="scan-header">
+            <h2>Scansione in corso: <span id="live-target"></span></h2>
+            <button class="btn btn-danger" id="btn-cancel-scan">Annulla</button>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="scan-modules" id="scan-modules-status"></div>
+          <div class="scan-findings-live">
+            <h3>Finding in tempo reale</h3>
+            <ul id="live-findings"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-scan-results">
+        <div class="results">
+          <div class="results-header">
+            <h2 id="results-target"></h2>
+            <div class="results-actions">
+              <button class="btn" id="btn-export-html">Esporta HTML</button>
+              <button class="btn" id="btn-export-pdf">Esporta PDF</button>
+              <button class="btn" id="btn-export-json">Esporta JSON</button>
+              <button class="btn btn-primary" id="btn-generate-report">Genera Report Cliente</button>
+            </div>
+          </div>
+          <div class="results-summary" id="results-summary"></div>
+          <div class="results-filters">
+            <select id="filter-severity" aria-label="Filtra per severity"><option value="">Tutte le severity</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>info</option></select>
+            <select id="filter-module" aria-label="Filtra per modulo"><option value="">Tutti i moduli</option></select>
+            <input type="search" id="filter-text" placeholder="Filtra testo..." aria-label="Filtra testo nei findings">
+          </div>
+          <div class="findings-list" id="findings-list"></div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-history">
+        <h2>Cronologia Scansioni</h2>
+        <table class="table" id="history-table"><thead><tr><th>Target</th><th>Data</th><th>Durata</th><th>Findings</th><th>Azioni</th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <section class="view hidden" id="view-reports">
+        <h2>Report Generati</h2>
+        <div id="reports-list"></div>
+      </section>
+
+      <section class="view hidden" id="view-knowledge">
+        <h2>Knowledge Base</h2>
+        <p>Guida OWASP Top 10, CWE, CVE mapping, best practices.</p>
+        <div id="kb-content"></div>
+      </section>
+
+      <section class="view hidden admin-only" id="view-team" aria-label="Gestione Team">
+        <h2>Team &amp; Permessi</h2>
+        <p class="hint">Aggiungi membri del team con ruoli e permessi granulari. Tutte le modifiche sono tracciate nell'audit log.</p>
+
+        <div class="panel">
+          <div class="panel-header">Membri del Team</div>
+          <table class="table" id="team-table">
+            <thead><tr><th>Email</th><th>Nome</th><th>Ruolo</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-header">Aggiungi Membro</div>
+          <form id="add-user-form" autocomplete="off">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div>
+                <label for="nu-email">Email</label>
+                <input type="email" id="nu-email" name="email" required aria-required="true">
+              </div>
+              <div>
+                <label for="nu-name">Nome visualizzato</label>
+                <input type="text" id="nu-name" name="displayName">
+              </div>
+              <div>
+                <label for="nu-password">Password temporanea</label>
+                <input type="password" id="nu-password" name="password" required minlength="10" aria-describedby="nu-pw-hint">
+                <div id="nu-pw-hint" class="hint">Minimo 10 caratteri con maiuscole, minuscole, numeri e simboli.</div>
+              </div>
+              <div>
+                <label for="nu-role">Ruolo</label>
+                <select id="nu-role" name="role">
+                  <option value="admin">Administrator</option>
+                  <option value="analyst" selected>Security Analyst</option>
+                  <option value="auditor">Auditor</option>
+                  <option value="viewer">Viewer</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:12px">Aggiungi al Team</button>
+          </form>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-header">Matrice Ruoli</div>
+          <div id="roles-matrix" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="view hidden admin-only" id="view-gdpr" aria-label="GDPR">
+        <h2>GDPR &amp; Data Protection</h2>
+        <p class="hint">Strumenti di conformita\u0300 al Regolamento UE 2016/679 (GDPR) e NIS2.</p>
+
+        <div class="panel">
+          <div class="panel-header">Esportazione dati personali (Art. 15)</div>
+          <p>Scarica tutti i dati personali relativi al tuo account o a un membro del team.</p>
+          <button class="btn btn-primary" id="btn-gdpr-export">Esporta i miei dati</button>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-header">Retention Policy</div>
+          <p>Rimuovi scan piu\u0300 vecchi di N giorni.</p>
+          <label for="gdpr-days">Giorni di retention</label>
+          <input type="number" id="gdpr-days" value="180" min="30" max="3650">
+          <button class="btn" id="btn-gdpr-retention">Applica retention</button>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-header">Diritto all'oblio (Art. 17)</div>
+          <p>Cancella/pseudonimizza un utente. L'audit log viene conservato per obblighi di sicurezza (interesse legittimo).</p>
+          <div id="gdpr-users-list"></div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-header">Audit trail recente</div>
+          <pre id="audit-preview" style="max-height:240px;overflow:auto;white-space:pre-wrap"></pre>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-settings">
+        <h2>Impostazioni</h2>
+        <form id="settings-form">
+          <fieldset><legend>Profilo Consulente</legend>
+            <label for="st-name">Nome / Azienda</label><input type="text" id="st-name" name="consultantName">
+            <label for="st-logo">Logo (URL dati base64)</label><input type="text" id="st-logo" name="consultantLogo">
+            <label for="st-brand">Colore Primario Report</label><input type="color" id="st-brand" name="brandColor" value="#00d4ff">
+          </fieldset>
+          <fieldset><legend>Comportamento Scansione</legend>
+            <label for="st-ratelimit">Rate limit default</label><input type="number" id="st-ratelimit" name="defaultRateLimit" value="10">
+            <label for="st-ua">User-Agent</label><input type="text" id="st-ua" name="userAgent" value="SentinelPro/1.0 (Ethical Security Scanner)">
+            <label for="st-scope">Scope autorizzato (domini separati da virgola)</label><input type="text" id="st-scope" name="scope" placeholder="example.com, another.com">
+          </fieldset>
+          <fieldset><legend>Lingua</legend>
+            <label for="st-lang">Lingua interfaccia</label>
+            <select id="st-lang" name="language"><option value="it">Italiano</option><option value="en">English</option></select>
+          </fieldset>
+          <button type="submit" class="btn btn-primary">Salva</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>SentinelPro Icon</title>
+  <defs>
+    <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0b1d4a"/>
+    </linearGradient>
+    <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Background circle subtle -->
+  <rect width="256" height="256" fill="none"/>
+
+  <!-- Shield shape -->
+  <path d="M128 16 L224 48 L224 128 C224 184 184 224 128 240 C72 224 32 184 32 128 L32 48 Z"
+        fill="url(#shieldGradient)"
+        stroke="#22d3ee"
+        stroke-width="4"
+        stroke-linejoin="round"/>
+
+  <!-- Inner radar glow -->
+  <circle cx="128" cy="128" r="70" fill="url(#radarGlow)"/>
+
+  <!-- Radar concentric rings -->
+  <circle cx="128" cy="128" r="60" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-opacity="0.6"/>
+  <circle cx="128" cy="128" r="42" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-opacity="0.7"/>
+  <circle cx="128" cy="128" r="24" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-opacity="0.8"/>
+
+  <!-- Radar crosshairs -->
+  <line x1="128" y1="68" x2="128" y2="188" stroke="#22d3ee" stroke-width="1" stroke-opacity="0.4"/>
+  <line x1="68" y1="128" x2="188" y2="128" stroke="#22d3ee" stroke-width="1" stroke-opacity="0.4"/>
+
+  <!-- Radar sweep (triangle) -->
+  <path d="M128 128 L188 128 A60 60 0 0 0 170 85 Z"
+        fill="url(#accentGradient)"
+        fill-opacity="0.55"/>
+
+  <!-- Eye/pupil center -->
+  <ellipse cx="128" cy="128" rx="18" ry="12" fill="#0b1d4a" stroke="#22d3ee" stroke-width="2"/>
+  <circle cx="128" cy="128" r="6" fill="#22d3ee"/>
+  <circle cx="131" cy="125" r="2" fill="#e0f7ff"/>
+
+  <!-- Scanning dot -->
+  <circle cx="170" cy="85" r="3.5" fill="#e0f7ff"/>
+</svg>
